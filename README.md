@@ -1,118 +1,158 @@
 # Supply Chain Demand Forecasting
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python) ![XGBoost](https://img.shields.io/badge/XGBoost-1.7%2B-orange) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.2%2B-f89939?logo=scikit-learn) ![pandas](https://img.shields.io/badge/pandas-1.5%2B-150458?logo=pandas)
+## Overview
 
-End-to-end machine learning pipeline for retail demand forecasting at the store-department level, built on the Walmart Recruiting — Store Sales Forecasting dataset.
+This project develops a machine learning-based demand forecasting pipeline using Walmart retail sales data to predict weekly sales across store-department combinations. The solution combines exploratory data analysis, feature engineering, and forecasting models to capture seasonality, holiday effects, and external economic influences on demand.
+
+The objective is to improve inventory planning, reduce stockouts, and support data-driven supply chain decisions.
 
 ---
 
 ## Business Problem
 
-Retail supply chains lose billions annually to **overstock** (excess inventory holding costs) and **stockouts** (lost sales). Accurate weekly demand forecasts at the store-department level enable:
+Accurate demand forecasting is critical for retailers to:
 
-- Optimized safety stock levels per store type
-- Proactive inventory positioning ahead of holiday spikes
-- Data-driven markdown and promotion scheduling
+- Optimize inventory levels
+- Reduce excess inventory and holding costs
+- Prevent stockouts during high-demand periods
+- Improve replenishment planning
+- Support promotional and seasonal sales strategies
+
+This project forecasts weekly sales using historical sales records, store information, promotional markdowns, and macroeconomic indicators.
 
 ---
 
 ## Dataset
 
-| File | Description |
-|------|-------------|
-| `train.csv` | Historical weekly sales by store & department (2010–2012) |
-| `stores.csv` | Store metadata: type (A/B/C) and size |
-| `features.csv` | External factors: temperature, fuel price, CPI, unemployment, markdowns |
+The dataset contains:
 
-- **45 stores**, **81 departments**, **421,570 weekly observations**
-- Date range: February 2010 – October 2012
+- Historical weekly sales records
+- Store metadata (Store Type, Store Size)
+- Holiday information
+- Promotional markdown data
+- Economic indicators such as CPI, Fuel Price, Temperature, and Unemployment
 
----
+Data files:
 
-## Methodology
-
-```
-Raw Data → Feature Engineering → XGBoost / SARIMA → WMAE Evaluation → Business Impact
-```
-
-1. **Feature Engineering**: Lag features (1, 2, 4, 52 weeks), rolling statistics, holiday flags (Super Bowl, Labor Day, Thanksgiving, Christmas), store metadata, macroeconomic indicators
-2. **Modeling**:
-   - **XGBoost**: Gradient-boosted trees with temporal lag features (primary model)
-   - **SARIMA(1,1,1)(1,1,1,52)**: Classical time series baseline per store-dept
-   - **Naive Baseline**: Store-dept historical mean
-3. **Evaluation**: Weighted MAE (WMAE) — holiday weeks weighted 5×, matching the Kaggle competition metric
-4. **Cross-Validation**: TimeSeriesSplit (5-fold) to prevent data leakage
+- `train.csv`
+- `stores.csv`
+- `features.csv`
 
 ---
 
-## Results
+## Exploratory Data Analysis
 
-| Model | WMAE | Notes |
-|-------|------|-------|
-| Naive Baseline | ~$3,200 | Store-dept historical mean |
-| SARIMA | ~$2,100 | Single series, computationally expensive |
-| **XGBoost** | **~$1,500** | **Best overall; scales to all store-depts** |
+Performed comprehensive exploratory data analysis to understand:
 
-- Holiday week forecast accuracy improved by **~23%** vs. naive baseline
-- lag_1 and lag_52 are the top two predictors, capturing short-term momentum and year-over-year seasonality
+- Weekly sales distribution
+- Store-level sales performance
+- Holiday impact on demand
+- Seasonal demand patterns
+- Correlation between sales and external factors
+- Promotional markdown effectiveness
 
----
+### Key Findings
 
-## Business Impact
-
-Assuming 10% improvement in forecast accuracy across the full store-department portfolio:
-
-- **Overstock reduction**: ~$42M annually (based on 20% holding cost assumption)
-- **Stockout reduction**: ~$21M annually (based on 10% lost sales assumption)
-- **Total estimated savings**: ~$6.3M per year
+- Holiday weeks generate significantly higher sales volumes.
+- Type A stores contribute the largest share of revenue.
+- Strong seasonal demand patterns exist during November–December.
+- Promotional markdowns positively influence sales performance.
+- Demand behavior varies significantly across stores and departments.
 
 ---
 
-## How to Run
+## Feature Engineering
 
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+Created time-series forecasting features including:
 
-# 2. Verify setup
-python3 -c "from src.features import load_data, engineer_features; print('imports OK')"
+### Lag Features
 
-# 3. Run notebooks
-jupyter notebook notebooks/01_EDA.ipynb
-jupyter notebook notebooks/02_Modeling.ipynb
-```
+- Lag 1 Week
+- Lag 2 Weeks
+- Lag 4 Weeks
+- Lag 52 Weeks
+
+### Rolling Statistics
+
+- 4-Week Rolling Mean
+- 4-Week Rolling Standard Deviation
+
+### Additional Features
+
+- Holiday Indicators
+- Store Metadata
+- Economic Indicators
+- Promotional Markdowns
 
 ---
 
-## Tech Stack
+## Modeling Approach
 
-| Category | Tools |
-|----------|-------|
-| Data Processing | pandas, NumPy |
-| Machine Learning | XGBoost, scikit-learn |
-| Time Series | statsmodels (SARIMA) |
-| Visualization | matplotlib, seaborn, plotly |
-| Experiment Tracking | TimeSeriesSplit cross-validation |
-| Notebooks | Jupyter, nbformat |
+### XGBoost Regressor
+
+Primary forecasting model used for demand prediction due to its ability to:
+
+- Capture nonlinear relationships
+- Handle structured tabular data effectively
+- Model complex feature interactions
+- Deliver strong predictive performance
+
+### SARIMA
+
+Used as a classical time-series forecasting baseline for comparison.
+
+---
+
+## Model Evaluation
+
+### TimeSeriesSplit Cross Validation
+
+Used to preserve chronological ordering and prevent data leakage during model validation.
+
+### Evaluation Metric
+
+**Weighted Mean Absolute Error (WMAE)**
+
+Chosen to assign greater importance to forecasting accuracy during holiday periods where prediction errors have higher business impact.
+
+---
+
+## Technologies Used
+
+- Python
+- Pandas
+- NumPy
+- Scikit-learn
+- XGBoost
+- Statsmodels
+- Matplotlib
+- Seaborn
 
 ---
 
 ## Project Structure
 
-```
-Portfolio-Optimization/
-├── data/
-│   ├── raw/          # Original CSVs (train, test, stores, features)
-│   └── processed/    # Engineered feature sets
-├── notebooks/
-│   ├── 01_EDA.ipynb
-│   └── 02_Modeling.ipynb
-├── src/
-│   ├── __init__.py
-│   ├── features.py   # Feature engineering pipeline
-│   ├── train.py      # Model training (XGBoost, SARIMA)
-│   └── evaluate.py   # WMAE metric, cross-validation, plotting
-├── reports/          # Saved figures and summaries
+```text
+├── data
+├── notebooks
+├── reports
+├── src
 ├── requirements.txt
 └── README.md
 ```
+
+---
+
+## Future Improvements
+
+- Streamlit dashboard deployment
+- SHAP-based model explainability
+- Automated forecasting pipeline
+- Real-time inventory monitoring integration
+- Advanced ensemble forecasting models
+
+---
+
+## Results
+
+The project demonstrates how machine learning and time-series forecasting techniques can be leveraged to improve retail demand prediction, enabling more efficient inventory planning and supply chain decision-making.
